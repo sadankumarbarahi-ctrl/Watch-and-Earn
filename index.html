@@ -1,0 +1,194 @@
+const ComponentFunction = function() {
+  // @section:imports @depends:[]
+  var React = require('react');
+  var useState = React.useState;
+  var useEffect = React.useEffect;
+  var useContext = React.useContext;
+  var useMemo = React.useMemo;
+  var useCallback = React.useCallback;
+  var useRef = React.useRef;
+  var RN = require('react-native');
+  var View = RN.View;
+  var Text = RN.Text;
+  var StyleSheet = RN.StyleSheet;
+  var TouchableOpacity = RN.TouchableOpacity;
+  var TextInput = RN.TextInput;
+  var ScrollView = RN.ScrollView;
+  var FlatList = RN.FlatList;
+  var Modal = RN.Modal;
+  var Alert = RN.Alert;
+  var Platform = RN.Platform;
+  var StatusBar = RN.StatusBar;
+  var ActivityIndicator = RN.ActivityIndicator;
+  var Dimensions = RN.Dimensions;
+  var KeyboardAvoidingView = RN.KeyboardAvoidingView;
+  var Icons = require('@expo/vector-icons');
+  var MaterialIcons = Icons.MaterialIcons;
+  var Ionicons = Icons.Ionicons;
+  var FontAwesome = Icons.FontAwesome;
+  var MaterialCommunityIcons = Icons.MaterialCommunityIcons;
+  var createBottomTabNavigator = require('@react-navigation/bottom-tabs').createBottomTabNavigator;
+  var createStackNavigator = require('@react-navigation/stack').createStackNavigator;
+  var useSafeAreaInsets = require('react-native-safe-area-context').useSafeAreaInsets;
+  var platformHooks = require('platform-hooks');
+  var useQuery = platformHooks.useQuery;
+  var useMutation = platformHooks.useMutation;
+  var useVideo = platformHooks.useVideo;
+  // @end:imports
+
+  // @section:theme @depends:[]
+  var primaryColor = '#00ffcc';
+  var accentColor = '#0099ff';
+  var backgroundColor = '#0f0f1e';
+  var cardColor = '#1a1a2e';
+  var textPrimary = '#ffffff';
+  var textSecondary = '#aaaaaa';
+  var designStyle = 'gradient';
+  var TAB_MENU_HEIGHT = Platform.OS === 'web' ? 56 : 49;
+  var SCROLL_EXTRA_PADDING = 16;
+  var WEB_TAB_MENU_PADDING = 90;
+  var FAB_SPACING = 16;
+  var HEADER_HEIGHT = 56;
+  var REDEEM_CODES = ['REDEEM10RK', 'PLAYSTORE77', 'GAMER2026RAMAN', 'FREEFIRECODE1', 'RAMANWIN2026', 'EARN100FREE'];
+  // @end:theme
+
+  // @section:navigation-setup @depends:[]
+  var Tab = createBottomTabNavigator();
+  var Stack = createStackNavigator();
+  // @end:navigation-setup
+
+  // @section:UserContext @depends:[]
+  var UserContext = React.createContext({ email: '', setEmail: function() {} });
+  var UserProvider = function(props) {
+    var emailState = useState('');
+    var email = emailState[0];
+    var setEmail = emailState[1];
+    var value = useMemo(function() {
+      return { email: email, setEmail: setEmail };
+    }, [email]);
+    return React.createElement(UserContext.Provider, { value: value }, props.children);
+  };
+  var useUser = function() { return useContext(UserContext); };
+  // @end:UserContext
+
+  // @section:ThemeContext @depends:[theme]
+  var ThemeContext = React.createContext({
+    theme: {
+      colors: {
+        primary: primaryColor, accent: accentColor, background: backgroundColor,
+        card: cardColor, textPrimary: textPrimary, textSecondary: textSecondary,
+        border: '#2a2a40', success: '#28a745', error: '#EF4444', warning: '#ff9900'
+      }
+    }
+  });
+  var ThemeProvider = function(props) {
+    var lightTheme = useMemo(function() {
+      return {
+        colors: {
+          primary: primaryColor, accent: accentColor, background: backgroundColor,
+          card: cardColor, textPrimary: textPrimary, textSecondary: textSecondary,
+          border: '#2a2a40', success: '#28a745', error: '#EF4444', warning: '#ff9900'
+        }
+      };
+    }, []);
+    var value = useMemo(function() { return { theme: lightTheme }; }, [lightTheme]);
+    return React.createElement(ThemeContext.Provider, { value: value }, props.children);
+  };
+  var useTheme = function() { return useContext(ThemeContext); };
+  // @end:ThemeContext
+
+  // @section:AdModal @depends:[ThemeContext]
+  var AdModal = function(props) {
+    var visible = props.visible;
+    var onComplete = props.onComplete;
+    var onClose = props.onClose;
+    var theme = props.theme;
+    var insets = useSafeAreaInsets();
+    var videoHook = useVideo();
+    var videoLoad = videoHook.load;
+    var videoPlay = videoHook.play;
+    var videoStop = videoHook.stop;
+    var videoIsPlaying = videoHook.isPlaying;
+    var VideoPlayer = videoHook.VideoPlayer;
+    var videoError = videoHook.error;
+    var countdownState = useState(5);
+    var countdown = countdownState[0];
+    var setCountdown = countdownState[1];
+    var adDoneState = useState(false);
+    var adDone = adDoneState[0];
+    var setAdDone = adDoneState[1];
+    var loadingState = useState(false);
+    var loadingAd = loadingState[0];
+    var setLoadingAd = loadingState[1];
+    var timerRef = useRef(null);
+
+    useEffect(function() {
+      if (!visible) {
+        setCountdown(5);
+        setAdDone(false);
+        setLoadingAd(false);
+        if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
+        videoStop();
+        return;
+      }
+      setLoadingAd(true);
+      setAdDone(false);
+      setCountdown(5);
+      videoLoad('https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4').then(
+        function() {
+          setLoadingAd(false);
+          videoPlay();
+          timerRef.current = setInterval(function() {
+            setCountdown(function(prev) {
+              if (prev <= 1) {
+                clearInterval(timerRef.current);
+                timerRef.current = null;
+                setAdDone(true);
+                return 0;
+              }
+              return prev - 1;
+            });
+          }, 1000);
+        },
+        function() {
+          setLoadingAd(false);
+          timerRef.current = setInterval(function() {
+            setCountdown(function(prev) {
+              if (prev <= 1) {
+                clearInterval(timerRef.current);
+                timerRef.current = null;
+                setAdDone(true);
+                return 0;
+              }
+              return prev - 1;
+            });
+          }, 1000);
+        }
+      );
+      return function() {
+        if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
+        videoStop();
+      };
+    }, [visible]);
+
+    return React.createElement(Modal, {
+      visible: visible,
+      animationType: 'slide',
+      transparent: true,
+      onRequestClose: onClose
+    },
+      React.createElement(View, {
+        style: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.85)', marginTop: insets.top },
+        componentId: 'ad-modal-overlay'
+      },
+        React.createElement(View, {
+          style: {
+            backgroundColor: '#0f0f1e', borderTopLeftRadius: 24, borderTopRightRadius: 24,
+            padding: 0, paddingBottom: insets.bottom + 20, overflow: 'hidden',
+            borderWidth: 2, borderColor: primaryColor, borderBottomWidth: 0
+          },
+          componentId: 'ad-modal-content'
+        },
+          React.createElement(View, {
+            style: { backgroundColor: '#000', width: '100%', height: 220, justifyContent: 'center', alignItems: 'center' },
+            componentId: 'ad-video-contain
